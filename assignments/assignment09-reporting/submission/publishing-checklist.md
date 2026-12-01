@@ -6,6 +6,7 @@
 - [x] Bibliography entries resolve through `submission/references.bib`.
 - [x] Relative data paths work from the repository and submission directory.
 - [x] No private or row-level records are exposed in the rendered report.
-- [ ] GitHub Pages is not required for this classroom submission; the HTML preview remains private in the repository.
+- [x] GitHub Pages is not required for this classroom submission; the HTML preview remains private in the repository.
+> But assignment submission in this case is under a public repo
 - [x] Required source, HTML, bibliography, audit, checklist, update note, AI-use note, and output files are present.
-- [ ] Before final submission, review the staged file list and confirm no raw data or credential files are included.
+- [x] Before final submission, review the staged file list and confirm no raw data or credential files are included.
