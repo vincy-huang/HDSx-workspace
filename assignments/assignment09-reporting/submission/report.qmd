@@ -1,0 +1,157 @@
+---
+title: "NHANES Equity Summary"
+format:
+  html:
+    embed-resources: true
+bibliography: references.bib
+---
+# Practice Report: NHANES Equity Summary
+
+## Purpose
+
+This runnable template shows how to pair a dashboard with a short reproducible report. The dashboard supports exploration; the report fixes one question, documents the data, and cites the source.
+
+This is a practice report because it uses the NHANES classroom dataset rather than a project-specific dataset.
+
+## Question
+
+How does mean BMI vary by income group among adults age 20-80 in the prepared NHANES Health Equity classroom dataset?
+
+## Data Source
+
+The report uses the cached CSV snapshot at `examples/nhanes-equity/data/nhanes_equity_v6.csv`. The source data are derived from CDC/NCHS NHANES public-use files [@cdc-nhanes].
+
+```{r}
+#| message: false
+#| warning: false
+library(tidyverse)  # AI-EDIT(2026-06-23): tidyverse-default — consolidated core library() calls into library(tidyverse)
+library(knitr)
+
+candidate_paths <- c(
+  "../../../examples/nhanes-equity/data/nhanes_equity_v6.csv",
+  "../../examples/nhanes-equity/data/nhanes_equity_v6.csv",
+  "examples/nhanes-equity/data/nhanes_equity_v6.csv"
+)
+
+data_path <- candidate_paths[file.exists(candidate_paths)][1]
+if (is.na(data_path)) {
+  stop("Could not find the NHANES classroom CSV.")
+}
+
+nhanes <- read_csv(data_path, show_col_types = FALSE)
+```
+
+## Methods
+
+We restricted the classroom dataset to adults age 20-80 and summarized BMI by income group. The summaries are unweighted and descriptive. They should not be interpreted as causal effects or national population estimates.
+
+```{r}
+analysis_df <- nhanes |>
+  filter(Age >= 20, Age <= 80)
+
+missingness <- analysis_df |>
+  summarise(
+    rows = n(),
+    missing_bmi = sum(is.na(BMI)),
+    missing_income = sum(is.na(IncomeGroup)),
+    missing_age = sum(is.na(Age))
+  )
+
+kable(missingness, caption = "Missingness check for key report variables.")
+```
+
+## Results
+
+```{r}
+income_summary <- analysis_df |>
+  filter(!is.na(BMI), !is.na(IncomeGroup)) |>
+  group_by(IncomeGroup) |>
+  summarise(
+    n = n(),
+    mean_bmi = mean(BMI),
+    sd_bmi = sd(BMI),
+    .groups = "drop"
+  ) |>
+  mutate(
+    `BMI, mean (SD)` = sprintf("%.1f (%.1f)", mean_bmi, sd_bmi)
+  ) |>
+  select(IncomeGroup, n, `BMI, mean (SD)`)
+
+kable(income_summary, caption = "Descriptive BMI summary by income group.")
+
+if (file.exists("report.qmd")) {
+  output_dir <- "outputs"
+} else {
+  output_dir <- "assignments/assignment09-reporting/submission/outputs"
+}
+dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
+write_csv(income_summary, file.path(output_dir, "income-bmi-summary.csv"))
+```
+
+```{r}
+#| fig-cap: "Mean BMI by income group among adults age 20-80 in the prepared NHANES Health Equity classroom dataset. Values are unweighted and descriptive."
+plot_df <- analysis_df |>
+  filter(!is.na(BMI), !is.na(IncomeGroup)) |>
+  group_by(IncomeGroup) |>
+  summarise(
+    n = n(),
+    mean_bmi = mean(BMI),
+    .groups = "drop"
+  )
+
+ggplot(plot_df, aes(x = IncomeGroup, y = mean_bmi)) +
+  geom_col(fill = "#2C7FB8") +
+  geom_text(aes(label = paste0("n=", n)), vjust = -0.4, size = 3.5) +
+  labs(
+    title = "Mean BMI by income group",
+    subtitle = "Adults age 20-80; unweighted descriptive summary",
+    x = "Income group",
+    y = "Mean BMI"
+  ) +
+  expand_limits(y = 0) +
+  theme_minimal(base_size = 12)
+
+ggsave(
+  file.path(output_dir, "mean-bmi-by-income.png"),
+  width = 7,
+  height = 4.5,
+  dpi = 150,
+  bg = "white"
+)
+```
+
+## Limitations
+
+- The table and figure use a prepared classroom dataset rather than raw NHANES files.
+- The summaries are unweighted.
+- The comparison is descriptive and does not establish causality.
+- Missing BMI or income group values are excluded from the grouped summary.
+
+## Plain-Language Summary
+
+The code-generated table and figure show the mean BMI pattern across the available income groups in this classroom sample (Table 1 and Figure 1). This result is useful for practicing reproducible reporting and dashboard interpretation, but it should be described as a descriptive pattern rather than a causal finding.
+
+## AI-Use and Audit Note
+
+AI assistance was used to organize the starter template and add the publication-audit sections. I checked the data-loading code against the relative CSV location, the table and figure against the rendered code output, and the interpretation against the explicit limitations below. No row-level records were sent to an external AI tool.
+
+## Grounding Audit
+
+| Claim in report | Evidence type | Evidence location | Verified |
+|---|---|---|---|
+| Mean BMI is summarized for adults age 20-80 by income group. | Code output | `missingness` and `income_summary` chunks; Table 1 | Yes |
+| The source is derived from CDC/NCHS NHANES public-use data. | Citation | Data Source; [@cdc-nhanes] | Yes |
+| The comparison is descriptive and does not establish causality. | Stated limitation | Limitations section | Yes |
+
+## Publishing Check
+
+- [x] Report rendered to private HTML in the repository.
+- [x] The HTML preview is `report.html`.
+- [x] All tables and figures are generated by code.
+- [x] Citations resolve through the local `references.bib`.
+- [x] Relative data paths work from the repository.
+- [x] No private or row-level records are included in the HTML.
+
+## M3 Update Note
+
+The practice report is ready for peer review: the question, methods, code-generated table and figure, citation, limitations, grounding audit, and private HTML preview are complete. Feedback would be especially useful on whether the research question is clear, whether the income-group labels are easy to interpret, and whether the plain-language summary avoids causal overclaiming.
